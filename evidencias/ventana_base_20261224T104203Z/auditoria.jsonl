@@ -1,0 +1,6 @@
+{"hora": "2026-12-24T10:42:04.293+00:00", "ejecucion": "20261224T104204Z", "resultado": "inicio", "csv": "r1_alta.csv", "eventos": 1, "corte": "2026-12-24"}
+{"hora": "2026-12-24T10:42:04.956+00:00", "ejecucion": "20261224T104204Z", "resultado": "aplicado", "evento": "V1-A", "tipo": "alta", "id_nebula": "N-9104203", "fecha_efecto": "2026-12-24", "antes": "no existe", "despues": "activa, Desarrollo", "sesiones_keycloak_cerradas": "2026-12-24T10:42:04.782+00:00"}
+{"hora": "2026-12-24T10:42:05.012+00:00", "ejecucion": "20261224T104204Z", "resultado": "fin", "aplicados": 1, "rechazados": 0, "fallidos": 0, "no_conformes": [], "segundos": 0.88}
+{"hora": "2026-12-24T10:42:10.337+00:00", "ejecucion": "20261224T104210Z", "resultado": "inicio", "csv": "r1_baja.csv", "eventos": 2, "corte": "2026-12-24"}
+{"hora": "2026-12-24T10:42:10.854+00:00", "ejecucion": "20261224T104210Z", "resultado": "aplicado", "evento": "V1-B", "tipo": "baja", "id_nebula": "N-9104203", "fecha_efecto": "2026-12-24", "antes": "activa, Desarrollo", "despues": "baja, sin grupo, sin acceso", "cuenta_desactivada": "2026-12-24T10:42:10.579+00:00", "sesiones_keycloak_cerradas": "2026-12-24T10:42:10.721+00:00"}
+{"hora": "2026-12-24T10:42:10.887+00:00", "ejecucion": "20261224T104210Z", "resultado": "fin", "aplicados": 1, "rechazados": 0, "fallidos": 0, "no_conformes": [], "segundos": 0.65}

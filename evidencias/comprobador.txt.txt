@@ -1,0 +1,31 @@
+PS C:\Users\luci7\Downloads\ejemplo\ejemplo> python scripts\comprobar.py --todos
+Comprobación: 2026-12-24T09:45:53+00:00 (UTC) | Keycloak http://localhost:8080 | Grafana http://localhost:3000
+
+ID      Nombre                 Tipo            Situación  Entra  Rol nuevo  Rol Grafana  Ses.  Responsable    Avisos
+C-3001  C-3001 cuenta técnica  cuenta_tecnica  activa     no     -          -            -     Marta Vidal
+C-3002  C-3002 cuenta técnica  cuenta_tecnica  activa     no     -          -            -     Leo Cabañas
+N-1001  Marta Vidal            persona         activa     SÍ     Admin      -            -     RR. HH.
+N-1002  Leo Cabañas            persona         activa     SÍ     Editor     -            -     RR. HH.
+N-1003  Sara Prats             persona         activa     SÍ     Editor     -            -     RR. HH.
+N-1004  Gonzalo Prieto         persona         activa     SÍ     Admin      -            -     RR. HH.
+N-1005  Hilda Núñez            persona         baja       no     -          -            -     RR. HH.
+N-1006  Iker Sasia             persona         activa     SÍ     Admin      -            -     RR. HH.
+N-1007  Nuria Vega             persona         activa     SÍ     Editor     -            -     RR. HH.
+N-1008  Tania Lozano           persona         activa     SÍ     Editor     -            -     RR. HH.
+N-1009  Álvaro Mendieta        persona         activa     SÍ     Viewer     -            -     RR. HH.
+N-1010  Omar Gil               persona         baja       no     -          -            -     RR. HH.
+N-2001  Danilo Ruiz            tercero         baja       no     -          -            -     Ignacio Soler
+N-2002  Wei Chen               tercero         activa     SÍ     Viewer     -            -     Marta Vidal
+
+Identidades: 14. Duplicadas: ninguna
+Sin propietario ni patrocinador: ninguna
+PS C:\Users\luci7\Downloads\ejemplo\ejemplo> python scripts\comprobar.py n-1003
+Comprobación: 2026-12-24T09:49:29+00:00 (UTC) | Keycloak http://localhost:8080 | Grafana http://localhost:3000
+
+N-1003  Sara Prats  (persona, activa)  usuario n-1003
+  Grupos en Keycloak: Desarrollo | responsable: RR. HH.
+  Último evento aplicado: EVT-017:0af2894b5658
+  ¿Puede iniciar sesión? SÍ  -> entraría como Editor en Grafana
+  ¿Lectura? SÍ   ¿Escritura? SÍ   ¿Administración? no
+  Sesiones abiertas en Keycloak: 1
+  Grafana ahora: rol Editor, sesiones abiertas 1, última actividad 2026-12-24T09:49:14Z

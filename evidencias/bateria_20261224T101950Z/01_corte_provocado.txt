@@ -1,0 +1,22 @@
+Inicio: 2026-12-24T10:19:56.817+00:00
+Fin:    2026-12-24T10:20:01.187+00:00
+Orden:  aprovisionar.py --todo --fallar-en EVT-013 --csv C:\Users\luci7\Downloads\ejemplo\ejemplo\data\rrhh_nebula_eventos.csv --prorrogas C:\Users\luci7\Downloads\ejemplo\ejemplo\evidencias\bateria_20261224T101950Z\prorrogas.csv
+Codigo de salida: 3
+
+CSV: 26 eventos. Fecha de corte: 2026-12-24. Pendientes por fecha futura: 0
+
+2026-09-01 EVT-001   alta            N-1001  no existe  ->  activa, Sistemas
+2026-09-01 EVT-002   alta            N-1002  no existe  ->  activa, Desarrollo
+2026-09-01 EVT-000   alta            N-1007  no existe  ->  activa, Sistemas
+2026-09-05 EVT-003   baja            N-1007  activa, Sistemas  ->  baja, sin grupo, sin acceso
+2026-09-08 EVT-004   alta            N-1003  no existe  ->  activa, Auditoría
+2026-09-15 EVT-005   alta            N-1004  no existe  ->  activa, Desarrollo
+2026-09-15 EVT-006   alta            N-1005  no existe  ->  activa, Auditoría
+2026-09-20 EVT-007   alta            N-2001  no existe  ->  activa, Terceros
+2026-09-22 EVT-008   alta            N-1010  no existe  ->  activa, Desarrollo
+2026-10-01 EVT-009   alta            N-2002  no existe  ->  activa, Terceros
+2026-10-01 EVT-010   alta            C-3001  no existe  ->  activa, Cuentas técnicas, sin acceso
+2026-10-01 EVT-011   alta            C-3002  no existe  ->  activa, Cuentas técnicas, sin acceso
+2026-10-10 EVT-012   alta            N-1006  no existe  ->  activa, Sistemas
+
+*** CORTE PROVOCADO a mitad del evento ***

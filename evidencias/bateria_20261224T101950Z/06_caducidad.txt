@@ -1,0 +1,16 @@
+Inicio: 2026-12-24T10:20:12.784+00:00
+Fin:    2026-12-24T10:20:15.068+00:00
+Orden:  aprovisionar.py --fecha 2027-01-23 --csv C:\Users\luci7\Downloads\ejemplo\ejemplo\data\rrhh_nebula_eventos.csv --prorrogas C:\Users\luci7\Downloads\ejemplo\ejemplo\evidencias\bateria_20261224T101950Z\prorrogas.csv
+Codigo de salida: 0
+
+CSV: 26 eventos + 1 prorrogas. Fecha de corte: 2027-01-23. Pendientes por fecha futura: 0
+
+2027-01-23 CADUCIDAD caducidad       N-2002  activa, Terceros  ->  caducada, sin grupo, sin acceso
+
+Aplicados: 1 {'caducidad': 1}
+Rechazados: 4
+  - EVT-021 N-1001: alta duplicada: la identidad ya existe
+  - EVT-022 N-1006: departamento inexistente en la matriz de acceso: Calidad
+  - EVT-023 N-1099: baja sin alta previa
+  - EVT-024 N-1009: registro incompleto: falta nombre, email
+Verificacion: 14 de 14 cuentas como indica el CSV

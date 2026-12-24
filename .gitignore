@@ -1,0 +1,14 @@
+# Secretos de cada instalación: los genera configurar.py en cada equipo
+.env
+
+# Datos de los contenedores (usuarios, sesiones, configuración local)
+datos-keycloak/
+datos-grafana/
+
+# Estado local de cada equipo
+registros/
+data/prorrogas.csv
+
+# Python
+__pycache__/
+*.pyc

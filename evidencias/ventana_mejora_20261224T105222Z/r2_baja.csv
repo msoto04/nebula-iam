@@ -1,0 +1,3 @@
+evento_id,fecha_efecto,tipo_evento,id_nebula,nombre,email,departamento,departamento_destino,tipo_identidad,patrocinador,propietario,finalidad,fecha_revision,notas
+V2-A,2026-12-24,alta,N-9105230,Prueba Ventana,prueba.ventana.105230@nebula.example,Desarrollo,,persona,,,,,medicion R-09
+V2-B,2026-12-24,baja,N-9105230,Prueba Ventana,prueba.ventana.105230@nebula.example,Desarrollo,,persona,,,,,medicion R-09

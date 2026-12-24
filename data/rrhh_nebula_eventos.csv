@@ -1,0 +1,27 @@
+evento_id,fecha_efecto,tipo_evento,id_nebula,nombre,email,departamento,departamento_destino,tipo_identidad,patrocinador,propietario,finalidad,fecha_revision,notas
+EVT-001,2026-09-01,alta,N-1001,Marta Vidal,marta.vidal@nebula.example,Sistemas,,persona,,,,,alta inicial
+EVT-002,2026-09-01,alta,N-1002,Leo Cabañas,leo.cabanas@nebula.example,Desarrollo,,persona,,,,,alta inicial
+EVT-000,2026-09-01,alta,N-1007,Nuria Vega,nuria.vega@nebula.example,Sistemas,,persona,,,,,alta inicial
+EVT-003,2026-09-05,baja,N-1007,Nuria Vega,nuria.vega@nebula.example,Sistemas,,persona,,,,,baja temporal con reingreso previsto
+EVT-004,2026-09-08,alta,N-1003,Sara Prats,sara.prats@nebula.example,Auditoría,,persona,,,,,alta inicial
+EVT-005,2026-09-15,alta,N-1004,Gonzalo Prieto,gonzalo.prieto@nebula.example,Desarrollo,,persona,,,,,alta inicial
+EVT-006,2026-09-15,alta,N-1005,Hilda Núñez,hilda.nunez@nebula.example,Auditoría,,persona,,,,,alta inicial
+EVT-007,2026-09-20,alta,N-2001,Danilo Ruiz,danilo.ruiz@consultoria-arriba.example,Desarrollo,,tercero,Ignacio Soler,,,,consultoría de desarrollo con caducidad de 90 días
+EVT-008,2026-09-22,alta,N-1010,Omar Gil,omar.gil@nebula.example,Desarrollo,,persona,,,,,alta inicial
+EVT-009,2026-10-01,alta,N-2002,Wei Chen,wei.chen@auditoria-gbm.example,Auditoría,,tercero,Elena Roca,,,,auditoría externa con caducidad de 90 días
+EVT-010,2026-10-01,alta,C-3001,,,Operación,,cuenta_tecnica,,Marta Vidal,conector de aprovisionamiento,2027-04-01,sin inicio de sesión interactivo
+EVT-011,2026-10-01,alta,C-3002,,,Desarrollo,,cuenta_tecnica,,Leo Cabañas,integración continua,2027-04-01,sin inicio de sesión interactivo
+EVT-012,2026-10-10,alta,N-1006,Iker Sasia,iker.sasia@nebula.example,Sistemas,,persona,,,,,alta inicial
+EVT-013,2026-11-01,traslado,N-1004,Gonzalo Prieto,gonzalo.prieto@nebula.example,Desarrollo,Sistemas,persona,,,,,cambio de departamento
+EVT-014,2026-11-10,baja,N-1005,Hilda Núñez,hilda.nunez@nebula.example,Auditoría,,persona,,,,,baja con sesión activa en la aplicación federada
+EVT-015,2026-11-20,baja,N-2001,Danilo Ruiz,danilo.ruiz@consultoria-arriba.example,Desarrollo,,tercero,Ignacio Soler,,,,fin de contrato de consultoría
+EVT-016,2026-11-25,reincorporacion,N-1007,Nuria Vega,nuria.vega@nebula.example,Desarrollo,,persona,,,,,reincorporación en Desarrollo sin privilegios heredados de Sistemas
+EVT-017,2026-12-01,traslado,N-1003,Sara Prats,sara.prats@nebula.example,Auditoría,Desarrollo,persona,,,,,cambio de departamento
+EVT-018,2026-12-05,baja,N-1010,Omar Gil,omar.gil@nebula.example,Desarrollo,,persona,,,,,baja programada
+EVT-019,2026-12-10,alta,N-1008,Tania Lozano,tania.lozano@nebula.example,Desarrollo,,persona,,,,,alta inicial
+EVT-020,2026-12-15,modificacion,N-2002,Wei Chen,wei.chen@auditoria-gbm.example,Auditoría,,tercero,Marta Vidal,,,,nuevo patrocinador tras reorganización
+EVT-021,2026-12-18,alta,N-1001,Marta Vidal,marta.vidal@nebula.example,Sistemas,,persona,,,,,duplicado del alta inicial remitido por error
+EVT-022,2026-12-18,traslado,N-1006,Iker Sasia,iker.sasia@nebula.example,Sistemas,Calidad,persona,,,,,departamento de destino inexistente en la matriz de acceso
+EVT-023,2026-12-19,baja,N-1099,Rocío Lara,rocio.lara@nebula.example,Sistemas,,persona,,,,,baja sin alta previa en el fichero
+EVT-024,2026-12-19,alta,N-1009,,,Auditoría,,persona,,,,,registro incompleto: sin nombre ni correo electrónico
+EVT-025,2026-12-20,alta,N-1009,Álvaro Mendieta,alvaro.mendieta@nebula.example,Auditoría,,persona,,,,,alta inicial; corrección del registro incompleto

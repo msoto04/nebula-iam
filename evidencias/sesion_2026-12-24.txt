@@ -1,0 +1,143 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261224110545
+Username: LUCY\luci7
+RunAs User: LUCY\luci7
+Configuration Name: 
+Machine: LUCY (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+Process ID: 16584
+PSVersion: 5.1.26100.10248
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10248
+BuildVersion: 10.0.26100.10248
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is evidencias\sesion_2026-12-24.txt
+PS C:\Users\luci7\Downloads\ejemplo\ejemplo> docker compose up -d
+[+] up 2/2
+ ✔ Container nebula-keycloak Running                                                                                               0.0s
+ ✔ Container nebula-grafana  Running                                                                                               0.0s
+PS C:\Users\luci7\Downloads\ejemplo\ejemplo> python scripts\bateria.py
+Preparando el realm nebula-pruebas desde cero...
+[creado]    realm nebula-pruebas con SCIM
+[creado]    cliente conector-scim
+[corregido] conector-scim: publicClient, serviceAccountsEnabled
+[creado]    mapper audiencia-scim
+[ok]        roles de la cuenta de servicio
+[creado]    cliente grafana
+[corregido] grafana: publicClient, redirectUris, pkce.code.challenge.method
+[creado]    mapper roles-de-realm
+[creado]    rol grafana-admin
+[creado]    rol grafana-editor
+[creado]    atributos de gobierno: id_nebula, tipo_identidad, situacion, departamento, patrocinador, propietario, finalidad, fecha_revi
+sion, caducidad, ultimo_evento, fecha_ultimo_evento
+[creado]    grupo Sistemas
+[corregido] grupo Sistemas: rol grafana-admin
+[creado]    grupo Desarrollo
+[corregido] grupo Desarrollo: rol grafana-editor
+[creado]    grupo Auditoría
+[creado]    grupo Terceros
+[creado]    grupo Cuentas técnicas
+[ok]        grupos y matriz de acceso
+
+CSV: rrhh_nebula_eventos.csv. Identidades esperadas: 14. Anomalos esperados: 4
+
+  PASA   CA-07  error a mitad de ejecucion: corte en EVT-013 (traslado de N-1004); la reejecucion deja 14 de 14 cuentas conformes
+  PASA   R-11   idempotencia: una tercera ejecucion no aplica ningun cambio
+  PASA   CA-01  altas con propietario o patrocinador: 14 identidades creadas, todas con responsable
+  PASA   CA-09  eventos anomalos: 4 rechazados y registrados (EVT-021 N-1001: alta duplicada: la identidad ya existe; EVT-022 N-1006: d
+epartamento inexistente en la matriz de acceso: Calidad; EVT-023 N-1099: baja sin alta previa; EVT-024 N-1009: registro incompleto: fal
+ta nombre, email); 14 cuentas, ninguna duplicada
+  PASA   CA-02  traslado: EVT-017 N-1003: de Auditoría a Desarrollo. Ahora grupos ['Desarrollo'], roles ['grafana-editor']
+  PASA   CA-02  traslado: EVT-013 N-1004: de Desarrollo a Sistemas. Ahora grupos ['Sistemas'], roles ['grafana-admin']. Sin el rol graf
+ana-editor de Desarrollo
+  PASA   CA-04  reincorporacion: EVT-016 N-1007: de Sistemas a Desarrollo. Ahora grupos ['Desarrollo'], roles ['grafana-editor']. Inici
+o de sesion: ENTRA. Sin el rol grafana-admin de Sistemas
+  PASA   CA-06  cuenta tecnica: C-3001: propietario Marta Vidal, finalidad 'conector de aprovisionamiento', revision 2027-04-01; inicio
+ de sesion: Account disabled
+  PASA   CA-06  cuenta tecnica: C-3002: propietario Leo Cabañas, finalidad 'integración continua', revision 2027-04-01; inicio de sesio
+n: Account disabled
+  PASA   R-03   prorroga solo por el patrocinador: N-2002: Leo Cabañas no puede prorrogar (rechazada); Marta Vidal si, caducidad 2026-1
+2-30 -> 2027-01-23
+  PASA   CA-05  tercero con la caducidad vencida: N-2002 caduca el 2027-01-23. Antes: ENTRA. Despues de procesar esa fecha: caducada, i
+nicio de sesion: Account disabled
+  PASA   R-02   inventario de identidades: ninguna identidad sin responsable y ninguna duplicada
+
+12 de 12 comprobaciones superadas.
+Informe y evidencias en: C:\Users\luci7\Downloads\ejemplo\ejemplo\evidencias\bateria_20261224T101950Z
+PS C:\Users\luci7\Downloads\ejemplo\ejemplo> python scripts\medir_ventana.py --modo base
+Modo: base. Vigencia del token de acceso en Keycloak: 300 s; inactividad maxima de sesion: 1800 s
+
+Repeticion 1: persona de prueba N-9104203
+  2026-12-24T10:42:06.956+00:00  sesion abierta en Grafana con rol Editor
+  2026-12-24T10:42:10.010+00:00  se procesa la baja (sin cierre de Grafana)
+  ... sigue dentro tras 61 s
+  ... sigue dentro tras 121 s
+  ... sigue dentro tras 182 s
+  ... sigue dentro tras 242 s
+  ... sigue dentro tras 302 s
+  ... sigue dentro tras 363 s
+  ... sigue dentro tras 423 s
+  ... sigue dentro tras 484 s
+  ... sigue dentro tras 544 s
+  2026-12-24T10:52:06.097+00:00  Grafana deja de atender la sesion: ventana residual 596.09 s
+  Inicio de sesion nuevo: denegado (cuenta desactivada)
+
+**Ventana residual: mínima 596.09 s, máxima 596.09 s, media 596.09 s (1 de 1 repeticiones).**
+Resultado y evidencias en: C:\Users\luci7\Downloads\ejemplo\ejemplo\evidencias\ventana_base_20261224T104203Z
+PS C:\Users\luci7\Downloads\ejemplo\ejemplo> python scripts\medir_ventana.py --modo mejora --repeticiones 3
+Modo: mejora. Vigencia del token de acceso en Keycloak: 300 s; inactividad maxima de sesion: 1800 s
+
+Repeticion 1: persona de prueba N-9105222
+  2026-12-24T10:52:25.155+00:00  sesion abierta en Grafana con rol Editor
+  2026-12-24T10:52:28.206+00:00  se procesa la baja (con cierre de Grafana)
+  2026-12-24T10:52:29.432+00:00  Grafana deja de atender la sesion: ventana residual 1.23 s
+  Inicio de sesion nuevo: denegado (cuenta desactivada)
+
+Repeticion 2: persona de prueba N-9105230
+  2026-12-24T10:52:32.366+00:00  sesion abierta en Grafana con rol Editor
+  2026-12-24T10:52:35.393+00:00  se procesa la baja (con cierre de Grafana)
+  2026-12-24T10:52:36.335+00:00  Grafana deja de atender la sesion: ventana residual 0.94 s
+  Inicio de sesion nuevo: denegado (cuenta desactivada)
+
+Repeticion 3: persona de prueba N-9105237
+  2026-12-24T10:52:39.146+00:00  sesion abierta en Grafana con rol Editor
+  2026-12-24T10:52:42.196+00:00  se procesa la baja (con cierre de Grafana)
+  2026-12-24T10:52:43.119+00:00  Grafana deja de atender la sesion: ventana residual 0.92 s
+  Inicio de sesion nuevo: denegado (cuenta desactivada)
+
+**Ventana residual: mínima 0.92 s, máxima 1.23 s, media 1.03 s (3 de 3 repeticiones).**
+Resultado y evidencias en: C:\Users\luci7\Downloads\ejemplo\ejemplo\evidencias\ventana_mejora_20261224T105222Z
+PS C:\Users\luci7\Downloads\ejemplo\ejemplo> python scripts\probar_matriz.py
+
+Sistemas: N-1001 Marta Vidal
+  10:58:20.572  Lectura         permitido (HTTP 200)  esperado: permitido  OK
+  10:58:20.697  Escritura       permitido (HTTP 200)  esperado: permitido  OK
+  10:58:21.202  Administración  permitido (HTTP 200)  esperado: permitido  OK
+
+Desarrollo: N-1002 Leo Cabañas
+  10:58:23.012  Lectura         permitido (HTTP 200)  esperado: permitido  OK
+  10:58:23.080  Escritura       permitido (HTTP 200)  esperado: permitido  OK
+  10:58:23.599  Administración  denegado  (HTTP 403)  esperado: denegado  OK
+
+Auditoría: N-1009 Álvaro Mendieta
+  10:58:25.148  Lectura         permitido (HTTP 200)  esperado: permitido  OK
+  10:58:25.252  Escritura       denegado  (HTTP 403)  esperado: denegado  OK
+  10:58:25.292  Administración  denegado  (HTTP 403)  esperado: denegado  OK
+
+Tercero: N-2002 Wei Chen
+  10:58:26.906  Lectura         permitido (HTTP 200)  esperado: permitido  OK
+  10:58:27.038  Escritura       denegado  (HTTP 403)  esperado: denegado  OK
+  10:58:27.081  Administración  denegado  (HTTP 403)  esperado: denegado  OK
+
+La matriz se cumple en todos los perfiles.
+Resultado en: C:\Users\luci7\Downloads\ejemplo\ejemplo\evidencias\matriz_20261224T105817Z
+PS C:\Users\luci7\Downloads\ejemplo\ejemplo> Stop-Transcript
+**********************
+Windows PowerShell transcript end
+End time: 20261224121021
+**********************

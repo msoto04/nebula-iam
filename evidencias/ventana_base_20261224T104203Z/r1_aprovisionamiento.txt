@@ -1,0 +1,18 @@
+
+=== r1_alta.csv (codigo 0) ===
+CSV: 1 eventos. Fecha de corte: 2026-12-24. Pendientes por fecha futura: 0
+
+2026-12-24 V1-A      alta            N-9104203  no existe  ->  activa, Desarrollo
+
+Aplicados: 1 {'alta': 1}
+Rechazados: 0
+Verificacion: 1 de 1 cuentas como indica el CSV
+
+=== r1_baja.csv (codigo 0) ===
+CSV: 2 eventos. Fecha de corte: 2026-12-24. Pendientes por fecha futura: 0
+
+2026-12-24 V1-B      baja            N-9104203  activa, Desarrollo  ->  baja, sin grupo, sin acceso
+
+Aplicados: 1 {'baja': 1}
+Rechazados: 0
+Verificacion: 1 de 1 cuentas como indica el CSV

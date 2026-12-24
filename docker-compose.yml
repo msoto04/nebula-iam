@@ -1,0 +1,55 @@
+name: lab-iam-nebula
+
+# Despliegue local del Ejercicio de Ejemplo de Nébula.
+# Diferencia respecto a la versión de GitHub Codespaces: las URL que ve el
+# navegador apuntan a http://localhost:8080 en lugar del dominio de
+# reenvío de puertos del codespace. Las URL de servidor a servidor
+# siguen usando el nombre de servicio dentro de la red de Compose.
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.6
+    container_name: nebula-keycloak
+    command: ["start-dev", "--features=scim-api"]
+    environment:
+      # Credenciales de arranque: cambiadlas antes de cualquier uso.
+      KC_HOSTNAME: "http://localhost:8080"
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KEYCLOAK_ADMIN: "admin"
+      KEYCLOAK_ADMIN_PASSWORD: "nebula-admin-2026"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./datos-keycloak:/opt/keycloak/data
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: nebula-grafana
+    depends_on:
+      - keycloak
+    environment:
+      GF_SECURITY_ADMIN_USER: "admin"
+      GF_SECURITY_ADMIN_PASSWORD: "nebula-grafana-2026"
+      GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
+      GF_AUTH_GENERIC_OAUTH_NAME: "Keycloak (Nébula)"
+      GF_AUTH_GENERIC_OAUTH_CLIENT_ID: "grafana"
+      # Cread el cliente OAuth "grafana" en Keycloak (ver README) y poned su
+      # secreto en el fichero .env (ver env.example.txt).
+      GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: "${GRAFANA_CLIENT_SECRET:-CAMBIAME}"
+      GF_AUTH_GENERIC_OAUTH_SCOPES: "openid profile email"
+      GF_AUTH_GENERIC_OAUTH_USE_PKCE: "true"
+      GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP: "true"
+      # URL que ve el navegador (localhost).
+      GF_AUTH_GENERIC_OAUTH_AUTH_URL: "http://localhost:8080/realms/nebula/protocol/openid-connect/auth"
+      # URLs de servidor a servidor, dentro de la red de Docker Compose.
+      GF_AUTH_GENERIC_OAUTH_TOKEN_URL: "http://keycloak:8080/realms/nebula/protocol/openid-connect/token"
+      GF_AUTH_GENERIC_OAUTH_API_URL: "http://keycloak:8080/realms/nebula/protocol/openid-connect/userinfo"
+      GF_AUTH_GENERIC_OAUTH_EMAIL_ATTRIBUTE_NAME: "email"
+      # Matriz de acceso del caso de estudio: los roles grafana-admin y
+      # grafana-editor se asignan en Keycloak por departamento o colectivo;
+      # el resto queda en Viewer (solo lectura).
+      GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH: "contains(roles[*], 'grafana-admin') && 'Admin' || contains(roles[*], 'grafana-editor') && 'Editor' || 'Viewer'"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./datos-grafana:/var/lib/grafana

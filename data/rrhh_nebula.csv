@@ -1,0 +1,12 @@
+identificador,correo,nombre,apellidos,departamento,tipo,estado,departamento_previo
+n-1001,ana.ruiz@nebula.example,Ana,Ruiz Alba,Sistemas,persona,activo,
+n-1002,bernardo.sanz@nebula.example,Bernardo,Sanz Leon,Sistemas,persona,activo,
+n-1003,clara.mendez@nebula.example,Clara,Mendez Rioja,Desarrollo,persona,activo,
+n-1004,david.gil@nebula.example,David,Gil Ortega,Desarrollo,persona,activo,
+n-1005,elena.vega@nebula.example,Elena,Vega Corts,Auditoria,persona,activo,
+n-1006,francisco.otero@nebula.example,Francisco,Otero Cabo,Auditoria,persona,activo,
+n-1007,gonzalo.prieto@nebula.example,Gonzalo,Prieto Serna,Sistemas,persona,activo,Desarrollo
+n-1008,hilda.nunez@nebula.example,Hilda,Nunez Faro,Sistemas,persona,baja_programada,
+n-2001,sofia.mahou@logiplus.example,Sofia,Mahou Ferrer,Sistemas,tercero,activo,
+n-2002,tomas.barea@mantecpro.example,Tomas,Barea Lluch,Desarrollo,tercero,activo,
+c-3001,conector-scim@nebula.internal,Conector,SCIM RR. HH.,Sistemas,cuenta_tecnica,activo,

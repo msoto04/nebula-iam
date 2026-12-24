@@ -1,0 +1,25 @@
+Inicio: 2026-12-24T10:20:15.309+00:00
+Fin:    2026-12-24T10:20:16.465+00:00
+Orden:  comprobar.py --todos
+Codigo de salida: 0
+
+Comprobación: 2026-12-24T10:20:15+00:00 (UTC) | Keycloak http://localhost:8080 | Grafana 
+
+ID      Nombre                 Tipo            Situación  Entra  Rol nuevo  Rol Grafana  Ses.  Responsable    Avisos
+C-3001  C-3001 cuenta técnica  cuenta_tecnica  activa     no     -          -            -     Marta Vidal    
+C-3002  C-3002 cuenta técnica  cuenta_tecnica  activa     no     -          -            -     Leo Cabañas    
+N-1001  Marta Vidal            persona         activa     SÍ     Admin      -            -     RR. HH.        
+N-1002  Leo Cabañas            persona         activa     SÍ     Editor     -            -     RR. HH.        
+N-1003  Sara Prats             persona         activa     SÍ     Editor     -            -     RR. HH.        
+N-1004  Gonzalo Prieto         persona         activa     SÍ     Admin      -            -     RR. HH.        
+N-1005  Hilda Núñez            persona         baja       no     -          -            -     RR. HH.        
+N-1006  Iker Sasia             persona         activa     SÍ     Admin      -            -     RR. HH.        
+N-1007  Nuria Vega             persona         activa     SÍ     Editor     -            -     RR. HH.        
+N-1008  Tania Lozano           persona         activa     SÍ     Editor     -            -     RR. HH.        
+N-1009  Álvaro Mendieta        persona         activa     SÍ     Viewer     -            -     RR. HH.        
+N-1010  Omar Gil               persona         baja       no     -          -            -     RR. HH.        
+N-2001  Danilo Ruiz            tercero         baja       no     -          -            -     Ignacio Soler  
+N-2002  Wei Chen               tercero         caducada   no     -          -            -     Marta Vidal    
+
+Identidades: 14. Duplicadas: ninguna
+Sin propietario ni patrocinador: ninguna
