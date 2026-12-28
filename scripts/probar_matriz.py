@@ -12,8 +12,9 @@ las tres operaciones del enunciado:
 y compara el resultado con la matriz: Sistemas administra, Desarrollo escribe,
 Auditoria y terceros solo leen.
 
-Cada persona probada recibe una contrasena aleatoria que no se guarda; al terminar se
-cierran sus sesiones de Grafana y se borra lo que se haya podido crear.
+Cada persona probada recibe una contrasena aleatoria que no se guarda y, si el realm
+exige MFA, un segundo factor nuevo que configura el propio script (el anterior se
+borra). Al terminar se cierran sus sesiones de Grafana y se borra lo creado.
 Resultado en evidencias/matriz_<fecha y hora>/resultado.md.
 """
 import datetime as dt
@@ -30,7 +31,7 @@ RAIZ = os.path.dirname(AQUI)
 sys.path.insert(0, RAIZ)
 sys.path.insert(0, AQUI)
 import configurar as cf  # noqa: E402
-from medir_ventana import GF, Error, adm, entrar_grafana, gf  # noqa: E402
+from medir_ventana import GF, Error, adm, entrar_grafana, gf, preparar_acceso  # noqa: E402
 
 PERFILES = [  # (perfil, como encontrarlo, que deberia poder hacer: lectura, escritura, administracion)
     ("Sistemas", lambda a: a.get("tipo_identidad") == "persona" and a.get("departamento") == "Sistemas", (1, 1, 1)),
@@ -104,8 +105,7 @@ def main():
         nombre = f"{elegido.get('firstName', '')} {elegido.get('lastName', '')}".strip()
         ident = elegido["username"].upper()
         print(f"\n{perfil}: {ident} {nombre}", flush=True)
-        clave = secrets.token_urlsafe(18) + "-Nb7"
-        adm("PUT", f"/users/{elegido['id']}/reset-password", {"type": "password", "value": clave, "temporary": False})
+        clave = preparar_acceso(elegido["id"])
         try:
             op = entrar_grafana(elegido["username"], clave)
         except (Error, urllib.error.URLError) as e:

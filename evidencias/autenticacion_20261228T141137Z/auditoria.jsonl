@@ -1,0 +1,6 @@
+{"hora": "2026-12-28T14:11:38.423+00:00", "ejecucion": "20261228T141137Z", "resultado": "inicio", "csv": "MFA_alta.csv", "eventos": 1, "corte": "2026-12-28"}
+{"hora": "2026-12-28T14:11:39.962+00:00", "ejecucion": "20261228T141137Z", "resultado": "aplicado", "evento": "MFA-A", "tipo": "alta", "id_nebula": "N-9141137", "fecha_efecto": "2026-12-28", "antes": "no existe", "despues": "activa, Desarrollo", "sesiones_keycloak_cerradas": "2026-12-28T14:11:39.609+00:00"}
+{"hora": "2026-12-28T14:11:40.086+00:00", "ejecucion": "20261228T141137Z", "resultado": "fin", "aplicados": 1, "rechazados": 0, "fallidos": 0, "no_conformes": [], "segundos": 2.23}
+{"hora": "2026-12-28T14:12:02.244+00:00", "ejecucion": "20261228T141202Z", "resultado": "inicio", "csv": "FB_alta.csv", "eventos": 1, "corte": "2026-12-28"}
+{"hora": "2026-12-28T14:12:02.683+00:00", "ejecucion": "20261228T141202Z", "resultado": "aplicado", "evento": "FB-A", "tipo": "alta", "id_nebula": "N-9141201", "fecha_efecto": "2026-12-28", "antes": "no existe", "despues": "activa, Desarrollo", "sesiones_keycloak_cerradas": "2026-12-28T14:12:02.497+00:00"}
+{"hora": "2026-12-28T14:12:02.724+00:00", "ejecucion": "20261228T141202Z", "resultado": "fin", "aplicados": 1, "rechazados": 0, "fallidos": 0, "no_conformes": [], "segundos": 0.61}

@@ -1,0 +1,6 @@
+Inicio: 2026-12-28T14:13:28.510+00:00
+Fin:    2026-12-28T14:13:29.371+00:00
+Orden:  prorrogar.py N-2002 --patrocinador Leo Cabañas --fecha 2026-12-28 --csv C:\Users\luci7\Downloads\ejemplo\ejemplo\data\rrhh_nebula_eventos.csv --prorrogas C:\Users\luci7\Downloads\ejemplo\ejemplo\evidencias\bateria_20261228T141312Z\prorrogas.csv
+Codigo de salida: 1
+
+PRORROGA RECHAZADA: solo puede prorrogar su patrocinador actual (Marta Vidal)

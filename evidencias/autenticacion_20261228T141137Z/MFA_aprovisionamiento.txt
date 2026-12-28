@@ -1,0 +1,9 @@
+
+=== MFA_alta.csv (codigo 0) ===
+CSV: 1 eventos. Fecha de corte: 2026-12-28. Pendientes por fecha futura: 0
+
+2026-12-28 MFA-A     alta            N-9141137  no existe  ->  activa, Desarrollo
+
+Aplicados: 1 {'alta': 1}
+Rechazados: 0
+Verificacion: 1 de 1 cuentas como indica el CSV

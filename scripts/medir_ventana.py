@@ -45,6 +45,7 @@ sys.path.insert(0, RAIZ)
 import configurar as cf  # noqa: E402
 
 GF = os.environ.get("GRAFANA_URL", "http://localhost:3000").rstrip("/")
+KC_PUBLICO = os.environ.get("KC_URL", "http://localhost:8080").rstrip("/")
 GF_AUTH = {"Authorization": "Basic " + base64.b64encode(
     (os.environ.get("GRAFANA_ADMIN_USER", "admin") + ":" +
      os.environ.get("GRAFANA_ADMIN_PASSWORD", "nebula-grafana-2026")).encode()).decode()}
@@ -76,6 +77,72 @@ def totp(secreto):
     return f"{(struct.unpack('>I', m[o:o + 4])[0] & 0x7FFFFFFF) % 1000000:06d}"
 
 
+def campos(pagina, etiqueta_form):
+    """Campos ocultos y botones con nombre de un formulario, para reenviarlo tal cual."""
+    datos = {}
+    inicio = pagina.find(etiqueta_form)
+    fin = pagina.find("</form>", inicio)
+    for i in re.findall(r"<input\b[^>]*>", pagina[inicio:fin] if inicio >= 0 else ""):
+        nombre = re.search(r'name="([^"]+)"', i)
+        valor = re.search(r'value="([^"]*)"', i)
+        tipo = re.search(r'type="([^"]+)"', i)
+        if nombre and tipo and tipo.group(1) in ("hidden", "submit"):
+            datos[nombre.group(1)] = html.unescape(valor.group(1)) if valor else ""
+    return datos
+
+
+def enviar(op, pagina, extra=None):
+    """Envia el primer formulario de la pagina con sus campos ocultos mas 'extra'."""
+    accion, etiqueta = formulario(pagina)
+    if not accion:
+        raise Error("la pagina no tiene formulario")
+    if accion.startswith("/"):
+        accion = urllib.parse.urljoin(KC_PUBLICO, accion)
+    datos = dict(campos(pagina, etiqueta), **(extra or {}))
+    try:
+        r = op.open(accion, urllib.parse.urlencode(datos).encode(), timeout=20)
+        return r.geturl(), r.read().decode(errors="replace")
+    except urllib.error.HTTPError as e:   # p. ej. la pagina final de Grafana sin sesion
+        return e.url, e.read().decode(errors="replace")
+
+
+def cerrar_en_keycloak(op):
+    """El usuario cierra su sesion en Keycloak, con sus propias cookies (fin de sesion OIDC)."""
+    url = (f"{KC_PUBLICO}/realms/{cf.REALM}/protocol/openid-connect/logout?client_id=grafana&"
+           + urllib.parse.urlencode({"post_logout_redirect_uri": GF + "/login"}))
+    pagina = op.open(url, timeout=20).read().decode(errors="replace")
+    if "confirmLogout" in pagina:
+        enviar(op, pagina)
+
+
+class SinRedireccion(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def cerrar_en_grafana(op):
+    """El usuario pulsa 'Sign out' en Grafana. Devuelve True si Grafana le envia a Keycloak.
+    Se mira la redireccion en si: si Grafana manda el id_token_hint, Keycloak cierra la
+    sesion sin pantalla de confirmacion y devuelve al usuario a Grafana al instante."""
+    jar = next(h.cookiejar for h in op.handlers if isinstance(h, urllib.request.HTTPCookieProcessor))
+    directo = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), SinRedireccion())
+    try:
+        r = directo.open(GF + "/logout", timeout=20)
+        destino = r.headers.get("Location", "")
+    except urllib.error.HTTPError as e:
+        destino = e.headers.get("Location", "") if e.code in (301, 302, 303, 307, 308) else ""
+    if not destino:
+        return False
+    destino = urllib.parse.urljoin(GF + "/", destino)
+    try:
+        pagina = op.open(destino, timeout=20).read().decode(errors="replace")
+    except urllib.error.HTTPError:
+        pagina = ""
+    if "confirmLogout" in pagina:
+        enviar(op, pagina)
+    return destino.startswith(KC_PUBLICO)
+
+
 def formulario(pagina):
     m = re.search(r"<form\b[^>]*>", pagina)
     while m:
@@ -93,6 +160,21 @@ class PoliticaLocal(http.cookiejar.DefaultCookiePolicy):
 
     def return_ok_secure(self, cookie, request):
         return True
+
+
+def preparar_acceso(uid):
+    """Deja a la persona lista para un inicio de sesion de prueba: contrasena aleatoria
+    y, si el realm exige MFA, un segundo factor nuevo que el propio script configura
+    (se borra el anterior). Devuelve la contrasena, que no se guarda en ningun sitio."""
+    clave = secrets.token_urlsafe(18) + "-Nb7"
+    adm("PUT", f"/users/{uid}/reset-password", {"type": "password", "value": clave, "temporary": False})
+    otp = [c for c in adm("GET", f"/users/{uid}/credentials") if c.get("type") == "otp"]
+    for c in otp:
+        adm("DELETE", f"/users/{uid}/credentials/{c['id']}")
+    if otp:
+        u = adm("GET", f"/users/{uid}")
+        adm("PUT", f"/users/{uid}", {"requiredActions": sorted(set(u.get("requiredActions") or []) | {"CONFIGURE_TOTP"})})
+    return clave
 
 
 def entrar_grafana(usuario, clave):
@@ -115,9 +197,12 @@ def entrar_grafana(usuario, clave):
         r = op.open(accion, urllib.parse.urlencode({"totp": totp(secreto), "totpSecret": secreto,
                                                      "userLabel": "medicion"}).encode(), timeout=20)
         pagina = r.read().decode(errors="replace")
+    op.totp_secreto = secreto if oculto else None
     if not any(c.name == "grafana_session" for c in jar):
         bajo = pagina.lower()
-        if "disabled" in bajo or "desactivad" in bajo or "deshabilitad" in bajo:
+        if 'name="otp"' in bajo:
+            raise Error("Keycloak pide un segundo factor ya configurado que el script no conoce")
+        if "account is disabled" in bajo or "desactivad" in bajo or "deshabilitad" in bajo:
             raise Error("Keycloak lo deniega: cuenta desactivada")
         if "invalid username or password" in bajo or "incorrect" in bajo:
             raise Error("Keycloak lo deniega: credenciales no validas")
@@ -159,6 +244,36 @@ def aprovisionar(csv_ruta, entorno, salida):
         raise Error(f"el aprovisionamiento fallo (codigo {r.returncode}); ver {os.path.basename(salida)}")
 
 
+def entorno_pruebas(carpeta):
+    """Variables para lanzar aprovisionar.py con su registro de auditoria en 'carpeta'."""
+    secreto = os.environ.get("KC_SCIM_CLIENT_SECRET")
+    ruta_env = os.path.join(RAIZ, ".env")
+    if not secreto and os.path.exists(ruta_env):
+        with open(ruta_env, encoding="utf-8-sig") as fh:
+            for linea in fh:
+                k, _, v = linea.strip().partition("=")
+                if k == "KC_SCIM_CLIENT_SECRET":
+                    secreto = v
+    return dict(os.environ, KC_SCIM_CLIENT_SECRET=secreto or "",
+                NEBULA_REGISTRO=os.path.join(carpeta, "auditoria.jsonl"), GRAFANA_URL=GF,
+                PYTHONIOENCODING="utf-8")
+
+
+def crear_persona(carpeta, etiqueta, entorno, departamento="Desarrollo"):
+    """Alta de una persona de prueba por el aprovisionamiento normal. Devuelve (ident, email, uid)."""
+    marca = ahora().strftime("%H%M%S")
+    ident, email = f"N-9{marca}", f"prueba.{etiqueta.lower()}.{marca}@nebula.example"
+    fila = (f"{etiqueta}-A,{dt.date.today().isoformat()},alta,{ident},Prueba {etiqueta},{email},"
+            f"{departamento},,persona,,,,,prueba")
+    ruta = os.path.join(carpeta, f"{etiqueta}_alta.csv")
+    with open(ruta, "w", encoding="utf-8") as fh:
+        fh.write(CABECERA + "\n" + fila + "\n")
+    aprovisionar(ruta, entorno, os.path.join(carpeta, f"{etiqueta}_aprovisionamiento.txt"))
+    uid = adm("GET", "/users?" + urllib.parse.urlencode({"username": ident.lower(), "exact": "true"}))[0]["id"]
+    time.sleep(1.1)   # identificadores distintos aunque se creen varias seguidas
+    return ident, email, uid
+
+
 def repeticion(n, modo, carpeta, a, entorno):
     marca = ahora()
     ident = f"N-9{marca.strftime('%H%M%S')}"
@@ -177,8 +292,7 @@ def repeticion(n, modo, carpeta, a, entorno):
     try:
         aprovisionar(f1, dict(entorno), salida)
         u = adm("GET", "/users?" + urllib.parse.urlencode({"username": ident.lower(), "exact": "true"}))[0]
-        clave = secrets.token_urlsafe(18) + "-Nb7"
-        adm("PUT", f"/users/{u['id']}/reset-password", {"type": "password", "value": clave, "temporary": False})
+        clave = preparar_acceso(u["id"])
         op = entrar_grafana(ident.lower(), clave)
         t_login = ahora()
         rol = json.loads(op.open(GF + "/api/user/orgs", timeout=10).read())[0]["role"]
@@ -224,6 +338,17 @@ def repeticion(n, modo, carpeta, a, entorno):
         except Error as e:
             nuevo = "denegado (" + str(e).replace("Keycloak lo deniega: ", "") + ")"
         ventana = (t_corte - t_baja).total_seconds() if t_corte else None
+        # Si el servicio sincronizador (R-07) estaba en marcha, tambien pudo cerrarla
+        vigilante = None
+        ruta_vig = os.path.join(RAIZ, "registros", "sesiones.jsonl")
+        if os.path.exists(ruta_vig):
+            with open(ruta_vig, encoding="utf-8") as fh:
+                for x in map(json.loads, fh):
+                    if x.get("email") == email and x.get("hora", "") >= iso(t_baja):
+                        vigilante = x["hora"]
+        if vigilante and modo == "base":
+            print("  AVISO: esta sesión la cerró el servicio sincronizador (R-07), así que no es una línea base. "
+                  "Para medirla sin ninguna defensa: docker compose stop sincronizador", flush=True)
         # Hora exacta del cierre segun el registro de auditoria del aprovisionamiento
         cierre = None
         reg = entorno["NEBULA_REGISTRO"]
@@ -239,7 +364,7 @@ def repeticion(n, modo, carpeta, a, entorno):
         return {"rep": n, "id": ident, "rol": rol, "login": iso(t_login), "baja": iso(t_baja),
                 "fin_baja": iso(t_fin_baja), "ultimo_dentro": iso(dentro[-1]) if dentro else "-",
                 "corte": iso(t_corte) if t_corte else f"> {a.max} s", "ventana": ventana,
-                "cierre": cierre or "-",
+                "cierre": cierre or "-", "vigilante": vigilante,
                 "sondeos": len(sondeos), "nuevo_login": nuevo}
     finally:
         with open(os.path.join(carpeta, f"r{n}_sondeos.csv"), "w", encoding="utf-8", newline="") as fh:
@@ -274,17 +399,7 @@ def main():
     inicio = ahora()
     carpeta = os.path.join(RAIZ, "evidencias", f"ventana_{a.modo}_{inicio.strftime('%Y%m%dT%H%M%SZ')}")
     os.makedirs(carpeta)
-    secreto = None
-    ruta_env = os.path.join(RAIZ, ".env")
-    if os.path.exists(ruta_env):
-        with open(ruta_env, encoding="utf-8-sig") as fh:
-            for linea in fh:
-                k, _, v = linea.strip().partition("=")
-                if k == "KC_SCIM_CLIENT_SECRET":
-                    secreto = v
-    entorno = dict(os.environ, KC_SCIM_CLIENT_SECRET=os.environ.get("KC_SCIM_CLIENT_SECRET") or secreto or "",
-                   NEBULA_REGISTRO=os.path.join(carpeta, "auditoria.jsonl"), GRAFANA_URL=GF,
-                   PYTHONIOENCODING="utf-8")
+    entorno = entorno_pruebas(carpeta)
     exp = adm("GET", "")
     contexto = (f"Vigencia del token de acceso en Keycloak: {exp.get('accessTokenLifespan')} s; "
                 f"inactividad maxima de sesion: {exp.get('ssoSessionIdleTimeout')} s")
@@ -321,6 +436,10 @@ def main():
             lineas.append(f"| {r['rep']} | {r['id']} | {r['rol']} | {r['login'][11:23]} | {r['baja'][11:23]} | "
                           f"{r['fin_baja'][11:23]} | {r['cierre'][11:23] or '-'} | {r['ultimo_dentro'][11:23]} | {r['corte'][11:23]} | {v} | "
                           f"{r['nuevo_login']} |")
+    if any(r.get("vigilante") for r in resultados) and a.modo == "base":
+        lineas += ["", "**Aviso:** el servicio sincronizador (R-07) estaba en marcha y cerró la sesión, así que esta "
+                   "medición no es una línea base sin defensas. Para obtenerla: `docker compose stop sincronizador`, "
+                   "medir y `docker compose start sincronizador`."]
     lineas += ["", "La ventana va desde que empieza a procesarse la baja hasta la primera consulta que Grafana "
                "rechaza; su precisión es el intervalo entre consultas. Sin cierre en Grafana, la sesión "
                "solo cae cuando Grafana comprueba de nuevo el token de Keycloak y no puede renovarlo.",

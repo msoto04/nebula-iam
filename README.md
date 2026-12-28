@@ -25,7 +25,7 @@ Estructura del proyecto:
 
 ```
 nebula/
-├── docker-compose.yml          Keycloak 26.6 con SCIM y Grafana
+├── docker-compose.yml          Keycloak 26.6 con SCIM, Grafana y el sincronizador de sesiones
 ├── configurar.py               configura Keycloak y lanza el aprovisionamiento
 ├── env.example.txt             plantilla del .env (sin secretos)
 ├── data/
@@ -37,8 +37,12 @@ nebula/
 │   ├── comprobar.py            ¿puede esta persona entrar? ¿con qué nivel? (reto, R-02)
 │   ├── bateria.py              demuestra CA-01, 02, 04, 05, 06, 07 y 09 con informe
 │   ├── medir_ventana.py        mide la ventana residual tras una baja (R-09, CA-03)
-│   └── probar_matriz.py        verifica la matriz de acceso en Grafana (R-08)
-├── registros/auditoria.jsonl   registro de auditoría (se crea al ejecutar)
+│   ├── probar_matriz.py        verifica la matriz de acceso en Grafana (R-08)
+│   ├── probar_autenticacion.py contraseñas, MFA y fuerza bruta (R-05, R-06)
+│   ├── probar_cierre.py        cierre de sesión en los dos sentidos (R-07)
+│   └── sincronizar_sesiones.py cierra en Grafana las sesiones cerradas en Keycloak (R-07)
+├── registros/auditoria.jsonl   registro de auditoría del aprovisionamiento (se crea al ejecutar)
+├── registros/sesiones.jsonl    cierres de sesión hechos por el sincronizador
 └── evidencias/                 informes con marcas de tiempo (se crea al ejecutar)
 ```
 
@@ -140,11 +144,14 @@ Todos los scripts de evidencias guardan sus resultados en `evidencias/`, con mar
 |---|---|---|
 | `python scripts/bateria.py` | CA-01, CA-02, CA-04, CA-05, CA-06, CA-07, CA-09, R-02, R-03 y R-11 | unos segundos |
 | `python scripts/probar_matriz.py` | R-08: la matriz de acceso, con inicio de sesión real de cada perfil en Grafana | unos segundos |
-| `python scripts/medir_ventana.py --modo base` | R-09 y CA-03: ventana residual sin cerrar la sesión de Grafana (línea base) | hasta 15 minutos |
+| `python scripts/probar_autenticacion.py` | R-05 y R-06: política de contraseñas, acceso con y sin segundo factor, bloqueo tras 5 intentos y su evento | unos 40 segundos |
+| `python scripts/probar_cierre.py` | R-07: cierre de sesión de Grafana hacia Keycloak y de Keycloak hacia Grafana, cronometrado | unos segundos |
+| `python scripts/medir_ventana.py --modo base` | R-09 y CA-03: ventana residual sin cerrar la sesión de Grafana (línea base). Antes, `docker compose stop sincronizador`; después, `docker compose start sincronizador` | hasta 15 minutos |
 | `python scripts/medir_ventana.py --modo mejora --repeticiones 3` | R-09 y CA-03: ventana residual con la contramedida | unos segundos |
 
 - **`bateria.py`** trabaja en un realm aparte, `nebula-pruebas`, que borra y vuelve a crear en cada ejecución. El realm `nebula` no se modifica. Acepta `--csv` para ejecutarse con cualquier CSV.
-- **`probar_matriz.py`** asigna a las cuatro personas probadas una contraseña aleatoria que no se guarda, y crea en Grafana el panel «Nébula: panel de prueba».
+- **`probar_matriz.py`** asigna a las cuatro personas probadas una contraseña aleatoria que no se guarda y, como el realm exige MFA, les configura un segundo factor nuevo (el que tuvieran se borra). También crea en Grafana el panel «Nébula: panel de prueba».
+- **`probar_autenticacion.py`** y **`probar_cierre.py`** usan personas de prueba nuevas, que se borran al terminar.
 - **`medir_ventana.py`** crea una persona de prueba, la da de baja con el aprovisionamiento normal y la borra al terminar.
 
 Resultados obtenidos el 24 de diciembre de 2026:
@@ -156,7 +163,7 @@ Resultados obtenidos el 24 de diciembre de 2026:
 | Ventana residual, línea base | 596 s |
 | Ventana residual, con la contramedida | 1,03 s de media (0,92 a 1,23 s, 3 repeticiones) |
 
-[Partes de B y C: añadid aquí los comandos y resultados de R-05, R-06, R-07, R-12 y CA-08.]
+[Parte de C: añadid aquí los comandos y resultados de R-12 y CA-08.]
 
 ## 5. Reto funcional con un CSV desconocido
 
@@ -197,6 +204,7 @@ No hace falta tocar el código ni corregir nada a mano.
 - **El tiempo no retrocede.** Si Keycloak ya refleja una fecha posterior a la pedida (por ejemplo, tras probar una caducidad con `--fecha`), se usa esa fecha.
 - **Varios ficheros.** Si una cuenta fue modificada desde otro CSV con una fecha posterior, los eventos más antiguos no la cambian. Así, volver a procesar el CSV de desarrollo nunca deshace una baja procesada con el del reto.
 - **Grafana debe estar en marcha.** Si no responde al procesar una baja o un traslado de una cuenta existente, el evento queda pendiente y se reintenta en la siguiente ejecución.
+- **Cierre de sesión coordinado (R-07).** De Grafana hacia Keycloak funciona: al salir de Grafana se cierra también la sesión de Keycloak (RP-Initiated Logout). De Keycloak hacia Grafana, Grafana no puede enterarse por sí mismo, porque no implementa el cierre de sesión OIDC por back-channel. Lo resuelve el servicio `sincronizador` del `docker-compose.yml`: cada 3 segundos revisa quién tiene sesión en Grafana y, si esa persona ya no tiene sesión en Keycloak o su cuenta está desactivada, le cierra la de Grafana y lo anota en `registros/sesiones.jsonl`. Además, el aprovisionamiento revoca las sesiones de Grafana en cada baja y traslado, y Grafana limita sus sesiones a 30 minutos de inactividad y 8 horas.
 - **Registro de auditoría.** `registros/auditoria.jsonl` guarda una línea JSON por hecho: eventos aplicados con la hora de cada cierre de sesión, rechazos con su motivo, prórrogas y fallos.
 
 ## 7. Errores habituales
@@ -208,6 +216,8 @@ No hace falta tocar el código ni corregir nada a mano.
 | Error de redirect al entrar en Grafana | Grafana arrancó sin el secreto | `docker compose up -d` después de `configurar.py` |
 | Todos entran como Viewer en Grafana | El claim `roles` no llega al token | `python configurar.py` vuelve a crear el mapper |
 | `no se pudieron cerrar sus sesiones de Grafana` | Grafana está parado | `docker compose up -d` y volver a ejecutar |
+| La línea base de `medir_ventana.py` sale de pocos segundos | El sincronizador también cierra la sesión | `docker compose stop sincronizador`, medir y `docker compose start sincronizador` |
+| Ver qué hace el sincronizador | — | `docker compose logs -f sincronizador` |
 | `otra cuenta de Keycloak ya usa ...` | Quedan usuarios de una versión anterior del ejemplo | Empezar de cero (sección 8) |
 | `Keycloak no guarda el atributo fecha_ultimo_evento` | El realm se creó con una versión anterior | `python configurar.py` |
 | 401 usando 127.0.0.1 | La audiencia SCIM depende del host | Usar siempre `localhost` |

@@ -1,0 +1,2 @@
+evento_id,fecha_efecto,tipo_evento,id_nebula,nombre,email,departamento,departamento_destino,tipo_identidad,patrocinador,propietario,finalidad,fecha_revision,notas
+FB-A,2026-12-28,alta,N-9141201,Prueba FB,prueba.fb.141201@nebula.example,Desarrollo,,persona,,,,,prueba

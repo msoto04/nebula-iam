@@ -1,0 +1,2 @@
+evento_id,fecha_efecto,tipo_evento,id_nebula,nombre,email,departamento,departamento_destino,tipo_identidad,patrocinador,propietario,finalidad,fecha_revision,notas
+K1-A,2026-12-28,alta,N-9141631,Prueba K1,prueba.k1.141631@nebula.example,Desarrollo,,persona,,,,,prueba

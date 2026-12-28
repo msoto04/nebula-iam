@@ -77,7 +77,7 @@ def asegurar_cliente(client_id, ajustes):
         if clave == "attributes":
             rep.setdefault("attributes", {})
             for k, v in valor.items():
-                if rep["attributes"].get(k) != v:
+                if rep["attributes"].get(k, "") != v:   # Keycloak guarda "" como ausente
                     rep["attributes"][k] = v
                     cambios.append(k)
         elif clave == "redirectUris":
@@ -153,6 +153,105 @@ def asegurar_grupos():
     print("[ok]        grupos y matriz de acceso")
 
 
+def asegurar_totp_usuarios_existentes():
+    """R-05: exige CONFIGURE_TOTP a los usuarios humanos ya existentes que no
+    tengan OTP configurado. Salta cuentas tecnicas (service-account-* y admin)."""
+    base = f"/admin/realms/{REALM}/users"
+    usuarios = pedir("GET", f"{base}?max=1000")
+    actualizados = 0
+    for u in usuarios:
+        username = u.get("username", "")
+        if username.startswith("service-account-") or username == ADMIN:
+            continue
+        uid = u["id"]
+        creds = pedir("GET", f"{base}/{uid}/credentials")
+        tiene_otp = any(c.get("type") == "otp" for c in creds)
+        acciones = list(u.get("requiredActions") or [])
+        if not tiene_otp and "CONFIGURE_TOTP" not in acciones:
+            acciones.append("CONFIGURE_TOTP")
+            pedir("PUT", f"{base}/{uid}", {"requiredActions": acciones})
+            actualizados += 1
+    if actualizados:
+        print(f"[corregido] CONFIGURE_TOTP añadido a {actualizados} usuario(s) existente(s)")
+    else:
+        print("[ok]        todos los usuarios existentes ya tienen OTP o CONFIGURE_TOTP")
+
+
+def asegurar_politicas_realm():
+    """Configura R-05 (NIST SP 800-63B + TOTP), R-06 (fuerza bruta),
+    sesiones y auditoria de eventos de forma idempotente."""
+    deseado = {
+        # R-05: NIST SP 800-63B (min 15 chars, sin caducidad forzada ni reglas raras)
+        "passwordPolicy": "length(15) and notUsername(undefined)",
+
+        # R-05: Politica TOTP estandar (6 digitos, 30 s)
+        "otpPolicyType": "totp",
+        "otpPolicyAlgorithm": "HmacSHA1",
+        "otpPolicyDigits": 6,
+        "otpPolicyPeriod": 30,
+        "otpPolicyLookAheadWindow": 1,
+
+        # R-06: Proteccion contra fuerza bruta (bloqueo temporal tras 5 intentos)
+        "bruteForceProtected": True,
+        "permanentLockout": False,
+        "failureFactor": 5,
+        "maxFailureWaitSeconds": 900,
+        "minimumQuickLoginWaitSeconds": 60,
+        "waitIncrementSeconds": 60,
+        "maxDeltaTimeSeconds": 43200,
+        "quickLoginCheckMilliSeconds": 1000,
+
+        # Sesiones: vigencias justificadas para Nebula
+        "ssoSessionIdleTimeout": 1800,       # 30 min de inactividad
+        "ssoSessionMaxLifespan": 28800,      # 8 h (jornada laboral)
+        "accessTokenLifespan": 300,          # 5 min (acota ventana residual)
+        "revokeRefreshToken": True,          # rotacion estricta (RFC 9700)
+        "refreshTokenMaxReuse": 0,
+
+        # Auditoria (R-06 y R-12)
+        "eventsEnabled": True,
+        "eventsExpiration": 2592000,         # 30 dias
+        "adminEventsEnabled": True,
+        "adminEventsDetailsEnabled": True,
+        # Tipos de evento: inicios y cierres de sesion, bloqueos, cambios de
+        # credenciales y, para reconstruir un robo de sesion (R-12, CA-08), el
+        # canje del codigo y cada renovacion de token, con la IP de origen.
+        "enabledEventTypes": sorted([
+            "LOGIN", "LOGIN_ERROR", "LOGOUT", "LOGOUT_ERROR",
+            "CODE_TO_TOKEN", "CODE_TO_TOKEN_ERROR",
+            "REFRESH_TOKEN", "REFRESH_TOKEN_ERROR",
+            "USER_INFO_REQUEST", "USER_INFO_REQUEST_ERROR",
+            "UPDATE_PASSWORD", "UPDATE_TOTP", "REMOVE_TOTP",
+            "USER_DISABLED_BY_TEMPORARY_LOCKOUT",
+            "USER_DISABLED_BY_PERMANENT_LOCKOUT",
+        ]),
+    }
+
+    actual = pedir("GET", f"/admin/realms/{REALM}")
+    def igual(a, b):   # Keycloak puede devolver las listas en otro orden
+        return sorted(a) == sorted(b) if isinstance(b, list) and isinstance(a, list) else a == b
+    cambios = [k for k, v in deseado.items() if not igual(actual.get(k), v)]
+    if cambios:
+        pedir("PUT", f"/admin/realms/{REALM}", deseado)
+        print(f"[corregido] politicas del realm: {', '.join(cambios)}")
+    else:
+        print("[ok]        politicas del realm (NIST, fuerza bruta, sesiones, eventos)")
+
+    # R-05: TOTP obligatorio por defecto para usuarios nuevos
+    ruta_ra = f"/admin/realms/{REALM}/authentication/required-actions/CONFIGURE_TOTP"
+    accion = pedir("GET", ruta_ra)
+    if not (accion.get("enabled") and accion.get("defaultAction")):
+        accion["enabled"] = True
+        accion["defaultAction"] = True
+        pedir("PUT", ruta_ra, accion)
+        print("[corregido] required action CONFIGURE_TOTP obligatoria por defecto")
+    else:
+        print("[ok]        required action CONFIGURE_TOTP obligatoria por defecto")
+
+    # R-05: TOTP obligatorio tambien para usuarios existentes sin OTP
+    asegurar_totp_usuarios_existentes()
+
+
 def guardar_env(variable, secreto):
     ruta = os.path.join(AQUI, ".env")
     lineas = []
@@ -186,6 +285,8 @@ def preparar_realm():
     else:
         print(f"[ok]        realm {REALM} con SCIM")
 
+    asegurar_politicas_realm()
+
     # Cliente del conector
     cid, secreto_scim = asegurar_cliente("conector-scim", {
         "enabled": True, "publicClient": False, "bearerOnly": False,
@@ -207,7 +308,15 @@ def preparar_realm():
         "enabled": True, "publicClient": False, "bearerOnly": False,
         "clientAuthenticatorType": "client-secret", "standardFlowEnabled": True,
         "redirectUris": ["http://localhost:3000/login/generic_oauth"],
-        "attributes": {"pkce.code.challenge.method": "S256"},
+        "attributes": {
+            "pkce.code.challenge.method": "S256",
+            "post.logout.redirect.uris": "http://localhost:3000/login",
+            # Grafana no implementa el cierre de sesion OIDC por back-channel:
+            # Keycloak no puede avisarle. Ese sentido lo cubren la revocacion de
+            # sesiones de Grafana que hace aprovisionar.py y las vigencias de
+            # sesion de Grafana del docker-compose.yml (ver README, R-07).
+            "backchannel.logout.url": "",
+        },
     })
     asegurar_mapper(gid, "roles-de-realm", "oidc-usermodel-realm-role-mapper", {
         "claim.name": "roles", "multivalued": "true", "jsonType.label": "String",
